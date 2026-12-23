@@ -147,7 +147,11 @@ namespace OpenCodeJesk.Services
             { "terminal.cliargs.desc", "Extra command-line arguments added right after 'opencode' when the CLI terminal starts. Use them to pass a model, a profile or other flags. Example: --model sonnet starts with the Sonnet model; separate multiple arguments with spaces." },
             { "terminal.startdir", "Start directory" },
             { "terminal.startdir.details", "Details" },
-            { "terminal.startdir.desc", "Which folder the CLI terminal starts in. Git root is the repository root, Solution folder is where the .sln lives, .csproj folder is the project's folder. Example: choose .csproj folder if each project has its own OpenCode config." },
+            { "terminal.startdir.desc", "Which folder the CLI terminal and the OpenCode project start in. Repository / workspace root finds the nearest .git, $tf (TFS), .svn or .hg marker; Solution folder is where the .sln lives; Project folder finds the first .csproj/.vbproj/.fsproj/.vcxproj; Custom folder accepts an absolute path or a path relative to the solution folder (for example ..\\..). Example: use Custom folder with ..\\.. for a TFS workspace where the solution sits in a nested folder." },
+            { "terminal.startdir.browse", "Browse…" },
+            { "terminal.startdir.custom.hint", "Absolute folder path or path relative to the solution folder, e.g. ..\\.." },
+            { "terminal.startdir.current", "Current folder: {0}" },
+            { "terminal.startdir.invalid", "Folder not found — auto detection will be used." },
 
             { "server.binary.title", "OpenCode binary" },
             { "server.path", "Path to opencode binary" },
@@ -200,10 +204,11 @@ namespace OpenCodeJesk.Services
             { "combo.version.0", "v1 (stable)" },
             { "combo.version.1", "v2 (preview)" },
             { "combo.version.notinstalled", "(not installed)" },
-            { "combo.startdir.0", "Git root" },
+            { "combo.startdir.0", "Repository / workspace root" },
             { "combo.startdir.1", "Solution folder" },
-            { "combo.startdir.2", ".csproj folder" },
+            { "combo.startdir.2", "Project folder (.csproj/…)" },
             { "combo.startdir.3", "Last used" },
+            { "combo.startdir.4", "Custom folder…" },
             { "combo.channel.0", "Stable" },
             { "combo.channel.1", "Beta (next)" }
         };
@@ -301,7 +306,11 @@ namespace OpenCodeJesk.Services
             { "terminal.cliargs.desc", "Дополнительные аргументы командной строки, добавляемые сразу после 'opencode' при запуске терминала CLI. Через них задают модель, профиль и другие флаги. Пример: --model sonnet запускает с моделью Sonnet; несколько аргументов разделяйте пробелами." },
             { "terminal.startdir", "Стартовая папка" },
             { "terminal.startdir.details", "Подробнее" },
-            { "terminal.startdir.desc", "С какой папки запускается терминал CLI. Корень Git — корень репозитория, Папка решения — где лежит .sln, Папка .csproj — папка проекта. Пример: выберите папку .csproj, если у каждого проекта своя конфигурация OpenCode." },
+            { "terminal.startdir.desc", "С какой папки запускаются терминал CLI и проект OpenCode. Корень репозитория / воркспейса ищет ближайший маркер .git, $tf (TFS), .svn или .hg; Папка решения — где лежит .sln; Папка проекта — первый .csproj/.vbproj/.fsproj/.vcxproj; Своя папка принимает абсолютный путь или путь относительно папки решения (например ..\\..). Пример: выберите Свою папку с ..\\.. для TFS-воркспейса, где решение лежит во вложенной папке." },
+            { "terminal.startdir.browse", "Обзор…" },
+            { "terminal.startdir.custom.hint", "Абсолютный путь или путь относительно папки решения, например ..\\.." },
+            { "terminal.startdir.current", "Текущая папка: {0}" },
+            { "terminal.startdir.invalid", "Папка не найдена — будет использован автоматический поиск." },
 
             { "server.binary.title", "Бинарник OpenCode" },
             { "server.path", "Путь к бинарнику opencode" },
@@ -390,10 +399,11 @@ namespace OpenCodeJesk.Services
             { "combo.version.0", "v1 (стабильная)" },
             { "combo.version.1", "v2 (предпросмотр)" },
             { "combo.version.notinstalled", "(не установлено)" },
-            { "combo.startdir.0", "Корень Git" },
+            { "combo.startdir.0", "Корень репозитория / воркспейса" },
             { "combo.startdir.1", "Папка решения" },
-            { "combo.startdir.2", "Папка .csproj" },
+            { "combo.startdir.2", "Папка проекта (.csproj/…)" },
             { "combo.startdir.3", "Последняя" },
+            { "combo.startdir.4", "Своя папка…" },
             { "combo.channel.0", "Стабильный" },
             { "combo.channel.1", "Бета (следующая)" }
         };

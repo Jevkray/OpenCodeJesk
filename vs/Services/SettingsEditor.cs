@@ -16,6 +16,7 @@ namespace OpenCodeJesk.Services
         public string ScrollbackText;
         public string CliArguments;
         public int StartDirectoryIndex;
+        public string CustomStartDirectory;
         public string OpenCodePath;
         public string PortText;
         public string ServeArguments;
@@ -43,7 +44,8 @@ namespace OpenCodeJesk.Services
             CursorBlink = s?.TerminalCursorBlink ?? true,
             ScrollbackText = (s?.TerminalScrollback ?? 5000).ToString(),
             CliArguments = s?.CliArguments ?? "",
-            StartDirectoryIndex = (int)(s?.StartDirectory ?? StartDirectoryMode.GitRoot),
+            StartDirectoryIndex = ValidStartDirectoryIndex(s?.StartDirectory),
+            CustomStartDirectory = s?.CustomStartDirectory ?? "",
             OpenCodePath = s?.OpenCodePath ?? "",
             PortText = (s?.PreferredPort ?? 4096).ToString(),
             ServeArguments = s?.ServeArguments ?? "",
@@ -72,7 +74,8 @@ namespace OpenCodeJesk.Services
             s.TerminalCursorBlink = f.CursorBlink;
             s.TerminalScrollback = ParseInt(f.ScrollbackText, 5000, 500, 50000);
             s.CliArguments = f.CliArguments ?? "";
-            s.StartDirectory = (StartDirectoryMode)Math.Max(0, f.StartDirectoryIndex);
+            s.StartDirectory = ToStartDirectoryMode(f.StartDirectoryIndex);
+            s.CustomStartDirectory = (f.CustomStartDirectory ?? "").Trim();
 
             s.OpenCodePath = (f.OpenCodePath ?? "").Trim();
             s.PreferredPort = ParseInt(f.PortText, 4096, 1, 65535);
@@ -83,6 +86,18 @@ namespace OpenCodeJesk.Services
             s.UpdateCheckMinutes = ParseInt(f.UpdateMinutesText, 60, 5, 1440);
             s.Channel = (UpdateChannel)Math.Max(0, f.ChannelIndex);
             s.ShowRatingPopup = f.ShowRatingPopup;
+        }
+
+        private static int ValidStartDirectoryIndex(StartDirectoryMode? mode)
+        {
+            var value = mode ?? StartDirectoryMode.GitRoot;
+            return Enum.IsDefined(typeof(StartDirectoryMode), value) ? (int)value : 0;
+        }
+
+        private static StartDirectoryMode ToStartDirectoryMode(int index)
+        {
+            var value = (StartDirectoryMode)Math.Max(0, index);
+            return Enum.IsDefined(typeof(StartDirectoryMode), value) ? value : StartDirectoryMode.GitRoot;
         }
 
         private static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));

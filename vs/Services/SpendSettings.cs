@@ -56,6 +56,9 @@ namespace OpenCodeJesk.Services
         public StartDirectoryMode StartDirectory { get; set; } = StartDirectoryMode.GitRoot;
 
         [Browsable(false)]
+        public string CustomStartDirectory { get; set; } = "";
+
+        [Browsable(false)]
         public string OpenCodePath { get; set; } = ""; // пусто = авто
 
         [Browsable(false)]
@@ -101,6 +104,6 @@ namespace OpenCodeJesk.Services
     }
 
     public enum InterfaceMode { Web, CLI }
-    public enum StartDirectoryMode { GitRoot, SolutionDir, ProjectDir, LastUsed }
+    public enum StartDirectoryMode { GitRoot, SolutionDir, ProjectDir, LastUsed, CustomDir }
     public enum UpdateChannel { Stable, Beta }
 }

@@ -1142,16 +1142,36 @@
                                 <TextBlock Uid="terminal.startdir" Text="Start directory"
                                            Style="{StaticResource FieldLabel}" />
                                 <ComboBox x:Name="startDirCombo" Style="{StaticResource DarkCombo}"
-                                          Width="260" HorizontalAlignment="Left">
-                                    <ComboBoxItem Content="Git root" />
+                                          Width="260" HorizontalAlignment="Left"
+                                          SelectionChanged="OnStartDirChanged">
+                                    <ComboBoxItem Content="Repository / workspace root" />
                                     <ComboBoxItem Content="Solution folder" />
-                                    <ComboBoxItem Content=".csproj folder" />
+                                    <ComboBoxItem Content="Project folder (.csproj/…)" />
                                     <ComboBoxItem Content="Last used" />
+                                    <ComboBoxItem Content="Custom folder…" />
                                 </ComboBox>
+                                <Grid x:Name="customStartDirPanel" Visibility="Collapsed" Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="customStartDirBox" Grid.Column="0"
+                                             Style="{StaticResource FieldTextBox}"
+                                             Tag="e.g. C:\Workspace or ..\.."
+                                             TextChanged="OnCustomStartDirChanged" />
+                                    <Button x:Name="customStartDirBrowseButton" Grid.Column="1"
+                                            Uid="terminal.startdir.browse" Content="Browse…"
+                                            Margin="16,0,0,0"
+                                            Style="{StaticResource GhostButton}" Click="OnBrowseStartDirClick" />
+                                </Grid>
+                                <TextBlock Uid="terminal.startdir.custom.hint" Style="{StaticResource CardHint}"
+                                           Text="Absolute folder path or path relative to the solution folder, e.g. ..\.." />
+                                <TextBlock x:Name="startDirPreview" Style="{StaticResource CardHint}"
+                                           Text="Current folder: —" />
                                 <Expander Uid="terminal.startdir.details" Header="Details"
                                           Style="{StaticResource MoreExpander}">
                                     <TextBlock Uid="terminal.startdir.desc" Style="{StaticResource MoreText}"
-                                               Text="Which folder the CLI terminal starts in. Git root is the repository root, Solution folder is where the .sln lives, .csproj folder is the project's folder. Example: choose .csproj folder if each project has its own OpenCode config." />
+                                               Text="Which folder the CLI terminal and the OpenCode project start in. Repository / workspace root finds the nearest .git, $tf (TFS), .svn or .hg marker; Solution folder is where the .sln lives; Project folder finds the first .csproj/.vbproj/.fsproj/.vcxproj; Custom folder accepts an absolute path or a path relative to the solution folder (for example ..\..). Example: use Custom folder with ..\.. for a TFS workspace where the solution sits in a nested folder." />
                                 </Expander>
                             </StackPanel>
                         </Border>

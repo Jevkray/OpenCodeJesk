@@ -32,6 +32,8 @@ namespace OpenCodeJesk
         private bool _configuredV2;
         private InterfaceMode _configuredInterface;
         private bool _configuredShowConsole;
+        private StartDirectoryMode _configuredStartDirectory;
+        private string _configuredCustomStartDirectory;
 
         private SettingsWindow _settingsWindow;
         private bool _firstRunShown;
@@ -64,6 +66,8 @@ namespace OpenCodeJesk
                 _configuredV2 = GetSpendSettings().UseOpenCodeV2;
                 _configuredInterface = GetSpendSettings().InterfaceMode;
                 _configuredShowConsole = GetSpendSettings().ShowConsoleButton;
+                _configuredStartDirectory = GetSpendSettings().StartDirectory;
+                _configuredCustomStartDirectory = GetSpendSettings().CustomStartDirectory ?? "";
 
                 Services.SpendSettings.Applied += OnSpendSettingsApplied;
                 Services.SpendSettings.CliInstallStarting += OnCliInstallStarting;
@@ -471,9 +475,12 @@ namespace OpenCodeJesk
                 try
                 {
                     await JoinableTaskFactory.SwitchToMainThreadAsync();
-                    var useV2 = GetSpendSettings().UseOpenCodeV2;
-                    var mode = GetSpendSettings().InterfaceMode;
-                    var showConsole = GetSpendSettings().ShowConsoleButton;
+                    var settings = GetSpendSettings();
+                    var useV2 = settings.UseOpenCodeV2;
+                    var mode = settings.InterfaceMode;
+                    var showConsole = settings.ShowConsoleButton;
+                    var startDirectory = settings.StartDirectory;
+                    var customStartDirectory = settings.CustomStartDirectory ?? "";
                     if (showConsole != _configuredShowConsole)
                     {
                         // Смена кнопки Console: обновляем настройки панели, включаем/
@@ -481,7 +488,7 @@ namespace OpenCodeJesk
                         _configuredShowConsole = showConsole;
                         if (_toolWindowControl != null)
                         {
-                            _toolWindowControl.SetSpendSettings(GetSpendSettings());
+                            _toolWindowControl.SetSpendSettings(settings);
                             await _toolWindowControl.ApplyUsageInjectionAsync();
                             _toolWindowControl.ReloadPanel();
                         }
@@ -492,19 +499,21 @@ namespace OpenCodeJesk
                         _serverController?.Stop();
                         _configuredV2 = useV2;
                         _configuredInterface = mode;
+                        _configuredStartDirectory = startDirectory;
+                        _configuredCustomStartDirectory = customStartDirectory;
                         await ShowOpenCodeWindowAsync();
                         return;
                     }
                     if (mode != _configuredInterface)
                     {
                         _configuredInterface = mode;
-                        _toolWindowControl?.SetSpendSettings(GetSpendSettings());
+                        _toolWindowControl?.SetSpendSettings(settings);
                         if (mode == InterfaceMode.CLI)
                         {
                             var opened = await FindToolWindowAsync(typeof(OpenCodeToolWindow), 0, false, DisposalToken);
                             if (opened is OpenCodeToolWindow tool && tool.Control != null)
                             {
-                                tool.Control.SetSpendSettings(GetSpendSettings());
+                                tool.Control.SetSpendSettings(settings);
                                 await tool.Control.ApplyInterfaceAsync();
                             }
                             else
@@ -519,8 +528,27 @@ namespace OpenCodeJesk
                     }
                     else if (_toolWindowControl != null)
                     {
-                        _toolWindowControl.SetSpendSettings(GetSpendSettings());
+                        _toolWindowControl.SetSpendSettings(settings);
                         await _toolWindowControl.ApplyInterfaceAsync();
+                    }
+
+                    var startChanged = startDirectory != _configuredStartDirectory
+                        || !string.Equals(customStartDirectory, _configuredCustomStartDirectory, StringComparison.Ordinal);
+                    if (startChanged)
+                    {
+                        _configuredStartDirectory = startDirectory;
+                        _configuredCustomStartDirectory = customStartDirectory;
+                        // Останавливаем сервер явно: настройка сохранена, следующий
+                        // запуск панели должен получить новый cwd, даже если окно закрыто.
+                        _serverController?.Stop();
+                        var opened = await FindToolWindowAsync(typeof(OpenCodeToolWindow), 0, false, DisposalToken);
+                        if (opened is OpenCodeToolWindow tool && tool.Control != null)
+                        {
+                            _toolWindowControl = tool.Control;
+                            tool.Control.SetServerController(_serverController);
+                            tool.Control.SetSpendSettings(settings);
+                            await tool.Control.StartAsync();
+                        }
                     }
                 }
                 catch (Exception ex)

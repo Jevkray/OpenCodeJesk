@@ -9,6 +9,11 @@ namespace OpenCodeJesk.Services
     public class ProjectRootResolver : IProjectRootResolver
     {
         private readonly IServiceProvider _serviceProvider;
+        private string _cachedProjectSolutionDir;
+        private string _cachedProjectDir;
+        private DateTime _projectCacheExpiresUtc;
+        private static string _lastWrittenRoot;
+        private const int ProjectCacheSeconds = 30;
 
         public ProjectRootResolver(IServiceProvider serviceProvider)
         {
@@ -21,77 +26,96 @@ namespace OpenCodeJesk.Services
             ThreadHelper.ThrowIfNotOnUIThread();
 
             string solutionDir = GetSolutionDirectory();
-            var mode = SpendSettings.Current?.StartDirectory ?? StartDirectoryMode.GitRoot;
+            var settings = SpendSettings.Current;
+            var mode = settings?.StartDirectory ?? StartDirectoryMode.GitRoot;
+            string customPath = settings?.CustomStartDirectory;
 
-            if (mode == StartDirectoryMode.LastUsed)
-            {
-                var last = ReadRememberedRoot();
-                if (!string.IsNullOrEmpty(last) && Directory.Exists(last))
-                    return last;
-            }
-            else if (mode == StartDirectoryMode.SolutionDir && !string.IsNullOrEmpty(solutionDir))
-            {
-                return Remember(NormalizePath(solutionDir));
-            }
-            else if (mode == StartDirectoryMode.ProjectDir)
-            {
-                var projectDir = FindProjectDirectory(solutionDir);
-                if (!string.IsNullOrEmpty(projectDir))
-                    return Remember(NormalizePath(projectDir));
-            }
+            string projectDir = mode == StartDirectoryMode.ProjectDir
+                ? FindProjectDirectoryCached(solutionDir)
+                : null;
 
-            // Корень Git из каталога решения (высший приоритет)
-            string gitRoot = FindGitRoot(solutionDir);
-            if (!string.IsNullOrEmpty(gitRoot))
-                return Remember(NormalizePath(gitRoot));
+            string lastUsed = ReadRememberedRoot();
+            string fallbackDir = GetFallbackDirectory();
 
-            // Иначе — каталог решения
-            if (!string.IsNullOrEmpty(solutionDir))
-                return Remember(NormalizePath(solutionDir));
+            var resolved = WorkspaceRootResolver.Resolve(
+                mode, solutionDir, customPath, lastUsed, projectDir, fallbackDir);
 
-            // Корень Git из каталога профиля пользователя
-            gitRoot = FindGitRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-            if (!string.IsNullOrEmpty(gitRoot))
-                return Remember(NormalizePath(gitRoot));
+            if (string.IsNullOrEmpty(resolved))
+                resolved = fallbackDir;
 
-            // Решение не открыто. Переиспользуем последний известный проект,
-            // чтобы история чатов не «сбрасывалась» при закрытии решения.
-            var remembered = ReadRememberedRoot();
-            if (!string.IsNullOrEmpty(remembered) && Directory.Exists(remembered))
-                return remembered;
-
-            // В крайнем случае — каталог «Документы»
-            return NormalizePath(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            var normalized = NormalizePath(resolved);
+            RememberIfChanged(normalized);
+            return normalized;
         }
 
-        /// <summary>Каталог первого найденного .csproj в решении.</summary>
-        private static string FindProjectDirectory(string solutionDir)
+        private string FindProjectDirectoryCached(string solutionDir)
         {
-            if (string.IsNullOrEmpty(solutionDir) || !Directory.Exists(solutionDir)) return null;
-            try
+            if (string.IsNullOrEmpty(solutionDir) || !Directory.Exists(solutionDir))
             {
-                var projects = Directory.GetFiles(solutionDir, "*.csproj", SearchOption.AllDirectories);
-                if (projects.Length > 0) return Path.GetDirectoryName(projects[0]);
+                _cachedProjectSolutionDir = solutionDir;
+                _cachedProjectDir = null;
+                _projectCacheExpiresUtc = DateTime.UtcNow.AddSeconds(ProjectCacheSeconds);
+                return null;
             }
-            catch { }
-            return null;
+
+            var now = DateTime.UtcNow;
+            if (string.Equals(_cachedProjectSolutionDir, solutionDir, StringComparison.OrdinalIgnoreCase)
+                && now < _projectCacheExpiresUtc)
+            {
+                return _cachedProjectDir;
+            }
+
+            var found = WorkspaceRootResolver.FindProjectDirectory(solutionDir);
+            _cachedProjectSolutionDir = solutionDir;
+            _cachedProjectDir = found;
+            _projectCacheExpiresUtc = now.AddSeconds(ProjectCacheSeconds);
+            return found;
         }
 
-        private static string Remember(string root)
+        private static string GetFallbackDirectory()
         {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrEmpty(home) && Directory.Exists(home))
+                return home;
+
+            var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (!string.IsNullOrEmpty(documents) && Directory.Exists(documents))
+                return documents;
+
+            return Environment.CurrentDirectory;
+        }
+
+        private static void RememberIfChanged(string root)
+        {
+            if (string.IsNullOrEmpty(root))
+                return;
+
             try
             {
-                if (!string.IsNullOrEmpty(root))
+                if (_lastWrittenRoot == null)
                 {
-                    Directory.CreateDirectory(OpenCodeEnvironment.StudioDir);
-                    File.WriteAllText(LastRootPath, root);
+                    var existing = ReadRememberedRoot();
+                    if (!string.IsNullOrEmpty(existing))
+                    {
+                        try { _lastWrittenRoot = NormalizePath(existing); }
+                        catch { _lastWrittenRoot = existing; }
+                    }
                 }
+
+                if (string.Equals(_lastWrittenRoot, root, StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                Directory.CreateDirectory(OpenCodeEnvironment.StudioDir);
+                File.WriteAllText(LastRootPath, root);
+                _lastWrittenRoot = root;
             }
-            catch { }
-            return root;
+            catch
+            {
+                // Запоминание последнего пути — best-effort, ошибка не должна ломать запуск.
+            }
         }
 
-        private static string ReadRememberedRoot()
+        public static string ReadRememberedRoot()
         {
             try
             {
@@ -117,34 +141,19 @@ namespace OpenCodeJesk.Services
                 {
                     return Path.GetDirectoryName(dte.Solution.FullName);
                 }
+
+                // Open Folder / решение без .sln: ориентируемся на каталог активного документа.
+                var activeFile = dte?.ActiveDocument?.FullName;
+                if (!string.IsNullOrEmpty(activeFile))
+                {
+                    var dir = Path.GetDirectoryName(activeFile);
+                    if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+                        return dir;
+                }
             }
             catch
             {
                 // DTE может быть недоступен (например, в тестах)
-            }
-
-            return null;
-        }
-
-        private static string FindGitRoot(string startDir)
-        {
-            if (string.IsNullOrEmpty(startDir))
-                return null;
-
-            string current = startDir;
-
-            while (!string.IsNullOrEmpty(current))
-            {
-                string gitPath = Path.Combine(current, ".git");
-                if (Directory.Exists(gitPath) || File.Exists(gitPath))
-                {
-                    return current;
-                }
-
-                string parent = Path.GetDirectoryName(current);
-                if (parent == current)
-                    break; // Reached root
-                current = parent;
             }
 
             return null;

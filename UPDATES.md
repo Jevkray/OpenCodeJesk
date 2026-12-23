@@ -2,14 +2,39 @@
 
 **[🇬🇧 English](#-english) · [🇷🇺 Русский](#-русский)**
 
-The full update history of **OpenCode Jesk** (formerly OpenCode Studio), kept in the project as a changelog.
-Полная история обновлений **OpenCode Jesk** (ранее OpenCode Studio), хранится в проекте как лог изменений.
+The full update history of **OpenCode Jesk**, kept in the project as a changelog.
+Полная история обновлений **OpenCode Jesk**, хранится в проекте как лог изменений.
 
 ---
 
 ## 🇬🇧 English
 
 All notable changes to **OpenCode Jesk** are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+### [2.0.0.1] - 2026-12-23
+
+#### Added
+
+- **Flexible start folder / workspace root detection** in **Settings → Terminal → Start directory**:
+  - **Repository / workspace root** now detects `.git` (folder or worktree file), `$tf` (local TFS/TFVC workspace), `.svn` and `.hg` — no longer limited to Git, so nested TFS solutions resolve to the workspace root automatically.
+  - **Custom folder…** mode with a path field, **Browse…** button and live **Current folder** preview. Accepts an absolute path or a path relative to the solution folder (for example `..\..`), quotes, and `%ENV%` variables.
+  - Invalid custom folders show a warning and fall back to automatic detection instead of breaking the start.
+- **Safe project folder search** for **Project folder (.csproj/…)** mode: supports `.csproj`, `.vbproj`, `.fsproj`, `.vcxproj`, skips `bin`, `obj`, `node_modules`, `packages`, `.vs` and VCS folders, tolerates access errors and caches the result to avoid rescanning on the 5-second check.
+- **Open Folder fallback** — when there is no `.sln`, the active document folder is used as the workspace anchor.
+- **Pure `WorkspaceRootResolver` service** with automated checks in `tests/PureLogicSmoke.cs` covering markers, custom paths, project search, fallback chains and new settings/localization keys.
+
+#### Changed
+
+- **Start directory changes apply immediately**: saving a new start folder restarts the OpenCode server in the selected directory and reloads the panel (Web and CLI).
+- **Cleaner fallbacks**: removed the meaningless `.git` search from the user profile and switched the final fallback to the user profile with Documents as backup.
+- **Last used path** is written only when the resolved root actually changes.
+- **Version bumped to 2.0.0.1.**
+
+#### Fixed
+
+- **Workspace root no longer gets overwritten** by the server `/path` polling check when a shared server runs with a different cwd.
+- **Potential UI freeze** from recursive `.csproj` scanning in `ProjectRootResolver`.
+- **Out-of-range start directory values** in saved settings now fall back to the repository/workspace root safely.
 
 ### [2.0.0.0] - 2026-10-15
 
@@ -261,6 +286,31 @@ A step-by-step guide on a single page, so a new user can go from zero to a runni
 ## 🇷🇺 Русский
 
 Все значимые изменения **OpenCode Jesk** документируются здесь. Формат основан на [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+### [2.0.0.1] - 2026-12-23
+
+#### Добавлено
+
+- **Гибкий выбор стартовой папки / корня воркспейса** в **Настройки → Терминал → Стартовая папка**:
+  - **Корень репозитория / воркспейса** теперь определяет `.git` (папка или файл worktree), `$tf` (локальный TFS/TFVC-воркспейс), `.svn` и `.hg` — больше не ограничен Git, поэтому вложенные TFS-решения автоматически находят корень воркспейса.
+  - Режим **Своя папка…** с полем пути, кнопкой **Обзор…** и живым превью **Текущая папка**. Принимает абсолютный путь или путь относительно папки решения (например `..\..`), кавычки и переменные `%ENV%`.
+  - Неверная своя папка показывает предупреждение и откатывается к автоматическому поиску, а не ломает запуск.
+- **Безопасный поиск папки проекта** для режима **Папка проекта (.csproj/…)**: поддержка `.csproj`, `.vbproj`, `.fsproj`, `.vcxproj`, пропуск `bin`, `obj`, `node_modules`, `packages`, `.vs` и VCS-каталогов, устойчивость к ошибкам доступа и кэширование результата, чтобы не сканировать заново каждые 5 секунд.
+- **Fallback для Open Folder** — если `.sln` нет, якорем воркспейса становится папка активного документа.
+- **Чистый сервис `WorkspaceRootResolver`** с автоматическими проверками в `tests/PureLogicSmoke.cs`: маркеры, свои пути, поиск проекта, цепочки fallback, новые настройки и ключи локализации.
+
+#### Изменено
+
+- **Смена стартовой папки применяется сразу**: сохранение новой папки перезапускает сервер OpenCode в выбранном каталоге и перезагружает панель (Web и CLI).
+- **Более понятные fallback’и**: убран бессмысленный поиск `.git` от профиля пользователя, финальный fallback — профиль пользователя с запасным вариантом «Документы».
+- **Последний путь** записывается в файл только при реальном изменении корня.
+- **Версия поднята до 2.0.0.1.**
+
+#### Исправлено
+
+- **Корень воркспейса больше не перезаписывается** фоновой проверкой `/path` сервера, когда общий сервер работает с другим cwd.
+- **Возможное зависание UI** из-за рекурсивного сканирования `.csproj` в `ProjectRootResolver`.
+- **Некорректные значения стартовой папки** в сохранённых настройках теперь безопасно откатываются к корню репозитория/воркспейса.
 
 ### [2.0.0.0] - 2026-10-15
 

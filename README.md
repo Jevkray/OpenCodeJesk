@@ -6,7 +6,7 @@
 
 **The OpenCode AI coding agent — natively inside Visual Studio.**
 
-*Formerly OpenCode Studio. A fast, self-contained tool window with a settings/import wizard and shared chat history.*
+*A fast, self-contained tool window with a settings/import wizard and shared chat history.*
 
 [![Marketplace](https://img.shields.io/visual-studio-marketplace/v/jevkray.OpenCodeJesk?label=marketplace&color=2A78FC)](https://marketplace.visualstudio.com/items?itemName=jevkray.OpenCodeJesk)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/jevkray.OpenCodeJesk?color=2A78FC)](https://marketplace.visualstudio.com/items?itemName=jevkray.OpenCodeJesk)
@@ -21,9 +21,6 @@
 
 ---
 
-> [!IMPORTANT]
-> **Renamed: OpenCode Studio → OpenCode Jesk.** This is the same extension under a new name, and it stays fully compatible — your settings, providers, credentials and chat history are kept. **OpenCode Studio support ends on 20.10.2026.** Please switch to the new [OpenCode Jesk on the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=jevkray.OpenCodeJesk).
-
 > [!TIP]
 > **One environment, everywhere.** OpenCode Jesk shares the same data as the OpenCode CLI and desktop app — your providers, settings, credentials and **every chat** are already there. No setup, no duplication.
 
@@ -34,7 +31,8 @@
 
 ## 🆕 What's new
 
-- **2.0.0.0** - The big one: **Quick Start**, **Sponsorship**, **Updates**, a full rebrand and a deep refactor.
+- **2.0.0.1** - **Workspace-aware start folder**: repository/workspace root detects `.git` (folder or worktree), `$tf` (TFS/TFVC), `.svn` and `.hg`; new **Custom folder…** mode with Browse, relative paths (`..\..`, quotes, `%ENV%`) and live **Current folder** preview; invalid folders fall back automatically; safe cached project search (`.csproj/.vbproj/.fsproj/.vcxproj`); Open Folder fallback via active document; start folder changes apply immediately; fixed server path overwriting workspace root and profile `.git` fallback.
+- **2.0.0.0** - The big one: **Quick Start**, **Sponsorship**, **Updates** and a deep refactor.
   - **Quick Start** tab (opens on first run) — a one-page guide, zero to a running agent:
     - **Install All** installs **v2 then v1** (both CLIs side by side) with a **live npm log**.
     - A **non-linear progress bar** (real **percentage** + **elapsed time**, sweeping **shimmer**, rounded corners).
@@ -43,11 +41,10 @@
   - **Sponsorship / Contacts** tab — a thank-you note, contacts (**Telegram / Email / Boosty / GitHub**) and **TON / BTC / ETH** crypto wallets with **QR codes**, **sub-tabs**, an address field and a **Copy** button.
   - **Updates** tab — a **leave-a-review** card, a one-time **rating popup** (once per session, ~2 h, toggle in Settings) and a detailed **"What's new"** changelog instead of the raw install log.
   - **UI and brand** — a **blue palette** matched to the icon (gradients, soft glows), the extension icon in the menu and the Settings title, and **always-dark windows**.
-  - **Full rebrand to OpenCode Jesk** — single brand, old name removed entirely: namespace, assembly, package class, VSCT tables and icons renamed; data dir `%LOCALAPPDATA%\OpenCodeJesk` (with migration), env `OPENCODEJESK_OPENCODE_BIN`, new pack URIs.
   - **Internal refactor** — "god" classes split into focused services; dead code removed; sources organized into folders.
   - **Fixed** — v1↔v2 web switching (WebView2 cache), start-time version selection, CLI crash on version switch ("Session not found"), npm install (`--force`), bunny rounding and hover styles.
   - **Docs** — README (EN/RU) and the Marketplace description in the **blue** style with new preview and settings collages.
-- **1.2.0** - **Desktop (Web)** and **CLI (terminal)** interface modes in the same panel; shared chat between modes; a dedicated **Settings** window (General, Terminal, Server, Updates, Import); auto-open on solution open; **web zoom**; terminal font, size, cursor and scrollback; server port/arguments/idle stop; marketplace update checks; **v1 / v2 preview** support; safe import with backups; and the rename to **OpenCode Jesk**.
+- **1.2.0** - **Desktop (Web)** and **CLI (terminal)** interface modes in the same panel; shared chat between modes; a dedicated **Settings** window (General, Terminal, Server, Updates, Import); auto-open on solution open; **web zoom**; terminal font, size, cursor and scrollback; server port/arguments/idle stop; marketplace update checks; **v1 / v2 preview** support; and safe import with backups.
 - **1.1.5.1** (minor hotfix) - More reliable **Open Extension Manager** action (opens the Visual Studio extension manager, Updates page first); the update window now hides until the next Visual Studio restart on any action, and explains how to turn the notifications off in settings.
 - **1.1.5** - Fixed: closing the update window hides it until the next restart; "Open Extension Manager" opens the Visual Studio extension manager.
 - **1.1.4** - Background update checks (once a minute). For **OpenCode Jesk itself**: a compact dark-themed window shows the new version and its release notes with **Open Extension Manager** / **Marketplace page** / **Not now** buttons (Visual Studio already installs extension updates in the background). For **OpenCode CLI**: the window offers to update it right from the extension (`npm i -g opencode-ai@latest`) or shows the manual command; the panel picks up the new version on restart. New setting **Check for new versions** turns extension update notifications off.
@@ -60,7 +57,7 @@
 |---|---|
 | 🧠 | **Real OpenCode, not a clone** — the complete official web UI, rendered directly in Visual Studio. |
 | 🔄 | **Shared history** — the same chats as the CLI and desktop app, across every Visual Studio window. |
-| 🗂️ | **Current project by default** — new-chat view selects the open Visual Studio solution/repository; other projects and chats remain accessible. |
+| 🗂️ | **Current project by default** — new-chat view selects the open Visual Studio solution/workspace; **workspace-aware start folder** supports Git, TFS, SVN, Mercurial and custom/relative folders. |
 | ⌨️ | **Desktop / CLI** — the Web panel, or a plain terminal with OpenCode already running inside the same panel, for both v1 and v2 preview. |
 | 📈 | **Profile & usage in one click** — the statistics button opens your OpenCode console inside the panel, so you can check real spend and limits without switching to a browser. |
 | 📥 | **Settings & import wizard** — import settings, themes, credentials and history in one click. |
@@ -76,9 +73,9 @@ Choose **Desktop (Web)** or **CLI** in **Settings → Settings → Interface**. 
 
 Desktop keeps the existing WebView2 integration. CLI shows a plain terminal with OpenCode already running — no Visual Studio terminal chrome, no extra UI, just the terminal and the agent. It lives in the same OpenCode Jesk panel, so Visual Studio keeps its docked position and size, and it starts automatically in the project directory.
 
-Both modes connect to the same server. Switching from Web to CLI can continue the selected chat. History remains within the selected OpenCode version — v1/v2 database formats are not converted automatically. Opening Jesk defaults the new-chat view to the solution's Git root, or the solution directory if there is no repository.
+Both modes connect to the same server. Switching from Web to CLI can continue the selected chat. History remains within the selected OpenCode version — v1/v2 database formats are not converted automatically. Opening Jesk defaults the new-chat view to the solution's **repository / workspace root** (`.git`, `$tf` for TFS/TFVC, `.svn`, `.hg`), or the solution directory if there is no repository. You can also pick **Project folder**, **Last used**, or **Custom folder…** with an absolute or relative path (`..\..`) in **Settings → Terminal → Start directory**.
 
-Verification: build Release, then run `tests\Run-TerminalSmoke.ps1`. The check uses isolated test data and covers the terminal (ConPTY), v1/v2 shared sessions, and terminal rendering in WebView2.
+Verification: build Release, then run `tests\Run-PureLogicSmoke.ps1` (settings, workspace resolver, localization) and `tests\Run-TerminalSmoke.ps1` (ConPTY, v1/v2 shared sessions, WebView2).
 
 ## 🚀 Quick start
 

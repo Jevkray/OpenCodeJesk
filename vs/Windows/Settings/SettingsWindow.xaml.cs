@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -40,6 +41,8 @@ namespace OpenCodeJesk
         private readonly CliVersionStatusService _versionStatus = new CliVersionStatusService();
         private readonly Action _onOpenPanel;
         private bool _syncingQuickStart;
+        private string _previewProjectSolutionDir;
+        private string _previewProjectDir;
 
         private static SolidColorBrush Brush(byte r, byte g, byte b)
             => new SolidColorBrush(Color.FromRgb(r, g, b));
@@ -94,8 +97,9 @@ namespace OpenCodeJesk
             SetItems(qsInterfaceCombo, Loc("combo.interface.0"), Loc("combo.interface.1"));
             SetItems(qsVersionCombo, Loc("combo.version.0"), Loc("combo.version.1"));
             SetItems(startDirCombo, Loc("combo.startdir.0"), Loc("combo.startdir.1"),
-                Loc("combo.startdir.2"), Loc("combo.startdir.3"));
+                Loc("combo.startdir.2"), Loc("combo.startdir.3"), Loc("combo.startdir.4"));
             SetItems(channelCombo, Loc("combo.channel.0"), Loc("combo.channel.1"));
+            UpdateStartDirPreview();
             _ = RefreshInstallStatusAsync();
         }
 
@@ -270,6 +274,8 @@ namespace OpenCodeJesk
             scrollbackBox.Text = f.ScrollbackText;
             cliArgsBox.Text = f.CliArguments;
             startDirCombo.SelectedIndex = f.StartDirectoryIndex;
+            customStartDirBox.Text = f.CustomStartDirectory;
+            UpdateStartDirUi();
 
             openCodePathBox.Text = f.OpenCodePath;
             portBox.Text = f.PortText;
@@ -299,6 +305,7 @@ namespace OpenCodeJesk
                 ScrollbackText = scrollbackBox.Text,
                 CliArguments = cliArgsBox.Text,
                 StartDirectoryIndex = startDirCombo.SelectedIndex,
+                CustomStartDirectory = customStartDirBox?.Text ?? "",
                 OpenCodePath = openCodePathBox.Text,
                 PortText = portBox.Text,
                 ServeArguments = serveArgsBox.Text,
@@ -574,6 +581,95 @@ namespace OpenCodeJesk
             Onboarding.MarkCompleted();
             _onFinished?.Invoke();
             Close();
+        }
+
+        private void OnStartDirChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateStartDirUi();
+        }
+
+        private void OnCustomStartDirChanged(object sender, TextChangedEventArgs e)
+        {
+            UpdateStartDirPreview();
+        }
+
+        /// <summary>Показывает поле своей папки только для режима Custom folder.</summary>
+        private void UpdateStartDirUi()
+        {
+            if (customStartDirPanel == null || startDirCombo == null) return;
+            var custom = startDirCombo.SelectedIndex == (int)StartDirectoryMode.CustomDir;
+            customStartDirPanel.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
+            UpdateStartDirPreview();
+        }
+
+        /// <summary>Показывает итоговую стартовую папку и предупреждение для неверного пути.</summary>
+        private void UpdateStartDirPreview()
+        {
+            if (startDirPreview == null || startDirCombo == null) return;
+
+            var index = Math.Max(0, Math.Min(startDirCombo.Items.Count - 1, startDirCombo.SelectedIndex));
+            var mode = (StartDirectoryMode)index;
+            if (!Enum.IsDefined(typeof(StartDirectoryMode), mode))
+                mode = StartDirectoryMode.GitRoot;
+
+            if (mode == StartDirectoryMode.CustomDir)
+            {
+                var resolved = WorkspaceRootResolver.ResolveCustomPath(_solutionDir, customStartDirBox?.Text);
+                if (string.IsNullOrEmpty(resolved) || !Directory.Exists(resolved))
+                {
+                    startDirPreview.Text = Loc("terminal.startdir.invalid");
+                    return;
+                }
+                startDirPreview.Text = string.Format(
+                    Loc("terminal.startdir.current"), resolved.Replace('\\', '/'));
+                return;
+            }
+
+            string projectDir = null;
+            if (mode == StartDirectoryMode.ProjectDir)
+            {
+                if (!string.Equals(_previewProjectSolutionDir, _solutionDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    _previewProjectSolutionDir = _solutionDir;
+                    _previewProjectDir = WorkspaceRootResolver.FindProjectDirectory(_solutionDir);
+                }
+                projectDir = _previewProjectDir;
+            }
+
+            var fallback = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var resolvedPath = WorkspaceRootResolver.Resolve(
+                mode, _solutionDir, null, ProjectRootResolver.ReadRememberedRoot(),
+                projectDir, fallback);
+            var shown = string.IsNullOrEmpty(resolvedPath) ? "—" : resolvedPath.Replace('\\', '/');
+            startDirPreview.Text = string.Format(Loc("terminal.startdir.current"), shown);
+        }
+
+        private void OnBrowseStartDirClick(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                using (var dialog = new System.Windows.Forms.FolderBrowserDialog())
+                {
+                    dialog.Description = Loc("terminal.startdir");
+                    dialog.ShowNewFolderButton = false;
+
+                    var initial = WorkspaceRootResolver.ResolveCustomPath(_solutionDir, customStartDirBox?.Text);
+                    if (!string.IsNullOrEmpty(initial) && Directory.Exists(initial))
+                        dialog.SelectedPath = initial;
+                    else if (!string.IsNullOrEmpty(_solutionDir) && Directory.Exists(_solutionDir))
+                        dialog.SelectedPath = _solutionDir;
+
+                    if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                    {
+                        customStartDirBox.Text = dialog.SelectedPath;
+                        UpdateStartDirPreview();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Select start folder failed", ex);
+            }
         }
 
         private void OnBrowseClick(object sender, RoutedEventArgs e)
